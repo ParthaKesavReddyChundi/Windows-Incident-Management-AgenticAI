@@ -19,6 +19,24 @@ from database.session import get_db
 from detection.anomaly_detector import AnomalyDetector
 from simulator.simulator_manager import SimulatorManager
 
+SCENARIO_TITLES = {
+    "cpu_overload": "CPU Core Starvation & High Load",
+    "memory_pressure": "RAM Pressure & Uncontrolled Memory Leak",
+    "disk_pressure": "Disk Thrashing & I/O Burst",
+    "service_failure": "Critical Windows System Service Crash",
+    "network_anomaly": "Network Flood & High Throughput Anomaly",
+    "app_failure": "Application Exception Storm & Event Log Errors",
+}
+
+SCENARIO_DESCRIPTIONS = {
+    "cpu_overload": "Sustained high CPU load driven by runaway process crypto_worker_sim.exe (PID 9991) consuming >85% processor capacity across all logical cores.",
+    "memory_pressure": "Rapid memory buffer allocation simulating an uncontrolled memory leak, driving physical RAM utilization above 90%.",
+    "disk_pressure": "High-frequency read/write IOPS burst saturating disk queue length and causing severe storage I/O latency.",
+    "service_failure": "Simulated abnormal termination of a critical Windows system service (Spooler / EventLog).",
+    "network_anomaly": "Rapid outbound/inbound socket creation and flood volume mimicking external exfiltration or DoS burst.",
+    "app_failure": "Unhandled application process exceptions and Windows Event Log error storm (Event ID 1000/1001).",
+}
+
 router = APIRouter()
 
 # Global instances managed in app lifespan
@@ -111,40 +129,53 @@ async def run_scenario(
         )
 
         if snapshots:
-            peak_snap = snapshots[0]
+            det = get_anomaly_detector()
+            if det:
+                scored_snapshots = [(s, det.predict_snapshot(s)) for s in snapshots]
+                peak_snap, pred = max(scored_snapshots, key=lambda pair: pair[1].score)
+            else:
+                peak_snap = snapshots[-1]
+                pred = None
+
             mgr._latest_snapshot = peak_snap
 
-            det = get_anomaly_detector()
-            if det and auto_correlate:
-                pred = det.predict_snapshot(peak_snap)
-                if pred.is_anomaly:
-                    from backend.app.services.incident_service import IncidentService
-                    from backend.app.api.ws import manager
+            if det and auto_correlate and pred and pred.is_anomaly:
+                from backend.app.services.incident_service import IncidentService
+                from backend.app.api.ws import manager
 
-                    incident, anom_record, is_new = await IncidentService.correlate_or_create_incident(
-                        session=session,
-                        score=pred.score,
-                        threshold=pred.threshold,
-                        severity=pred.severity.value,
-                        is_anomaly=True,
-                        top_features=pred.top_deviant_features,
-                        snapshot_id=getattr(peak_snap, "snapshot_id", None),
-                        source="simulated",
-                    )
+                title = SCENARIO_TITLES.get(scenario_name, f"Simulated Incident: {scenario_name}")
+                description = SCENARIO_DESCRIPTIONS.get(
+                    scenario_name,
+                    f"Automated incident triggered by autoencoder reconstruction error {pred.score:.4f} exceeding threshold {pred.threshold:.4f}."
+                )
 
-                    snap_dict = peak_snap.model_dump(mode="json")
-                    snap_dict["is_anomaly"] = True
-                    snap_dict["anomaly_score"] = pred.score
+                incident, anom_record, is_new = await IncidentService.correlate_or_create_incident(
+                    session=session,
+                    score=pred.score,
+                    threshold=pred.threshold,
+                    severity=pred.severity.value,
+                    is_anomaly=True,
+                    top_features=pred.top_deviant_features,
+                    snapshot_id=getattr(peak_snap, "snapshot_id", None),
+                    source="simulated",
+                    title=title,
+                    description=description,
+                    correlation_window_seconds=0,
+                )
 
-                    await manager.broadcast("telemetry_snapshot", snap_dict)
-                    await manager.broadcast("incident_created", {
-                        "id": incident.id,
-                        "incident_id": incident.id,
-                        "title": incident.title,
-                        "severity": incident.severity,
-                        "status": incident.status,
-                        "anomaly_score": pred.score,
-                    })
+                snap_dict = peak_snap.model_dump(mode="json")
+                snap_dict["is_anomaly"] = True
+                snap_dict["anomaly_score"] = pred.score
+
+                await manager.broadcast("telemetry_snapshot", snap_dict)
+                await manager.broadcast("incident_created", {
+                    "id": incident.id,
+                    "incident_id": incident.id,
+                    "title": incident.title,
+                    "severity": incident.severity,
+                    "status": incident.status,
+                    "anomaly_score": pred.score,
+                })
 
         return snapshots
     except ValueError as e:

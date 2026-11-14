@@ -36,9 +36,9 @@ class IncidentStateMachine:
     """
 
     ALLOWED_TRANSITIONS: Dict[str, Set[str]] = {
-        "detected": {"investigating", "dismissed"},
+        "detected": {"investigating", "awaiting_approval", "dismissed", "resolved"},
         "investigating": {"awaiting_approval", "remediating", "resolved", "dismissed"},
-        "awaiting_approval": {"remediating", "investigating", "dismissed"},
+        "awaiting_approval": {"remediating", "investigating", "dismissed", "resolved"},
         "remediating": {"mitigated", "investigating", "resolved"},
         "mitigated": {"resolved", "investigating"},
         "resolved": {"investigating"},  # Allows reopening incident if re-triggered

@@ -1,0 +1,11 @@
+snapshot_id,timestamp,source,label,is_anomaly,cpu_percent,memory_percent,network_bytes_sent_sec,disk_write_bytes_sec,top_process,top_process_cpu
+0fa76d47-8e9d-4a34-998a-b213394f16fd,2026-11-14T03:55:28.939139+00:00,simulated,cpu_overload,True,77.89,95.7,1426.4,0.0,crypto_worker_sim.exe,66.2
+2e2fca41-2a96-49f6-860f-20037f5478cc,2026-11-14T03:55:28.963137+00:00,simulated,cpu_overload,True,82.79,95.7,1426.4,0.0,crypto_worker_sim.exe,70.38
+0ba74069-e04b-41d4-ac55-b67b3d956f39,2026-11-14T03:55:28.967111+00:00,simulated,cpu_overload,True,88.36,95.7,1426.4,0.0,crypto_worker_sim.exe,75.1
+8b24d32e-c843-4d15-a574-0c5662d991ef,2026-11-14T03:55:28.970147+00:00,simulated,cpu_overload,True,89.49,95.7,1426.4,0.0,crypto_worker_sim.exe,76.07
+3d1da095-1d15-450c-b9d6-5cd5b00bff40,2026-11-14T03:55:28.973029+00:00,simulated,cpu_overload,True,96.94,95.7,1426.4,0.0,crypto_worker_sim.exe,82.4
+476a70e2-c2ee-4aac-aa19-68d84571314d,2026-11-14T03:55:29.039150+00:00,simulated,cpu_overload,True,96.69,95.7,1426.4,0.0,crypto_worker_sim.exe,82.19
+5eebe9bd-12e2-4eb3-bfe3-957f24c33bf5,2026-11-14T03:55:29.042165+00:00,simulated,cpu_overload,True,93.71,95.7,1426.4,0.0,crypto_worker_sim.exe,79.65
+d3d9654c-40fa-4702-b9f4-66e64b0ca9d6,2026-11-14T03:55:29.045285+00:00,simulated,cpu_overload,True,95.77,95.7,1426.4,0.0,crypto_worker_sim.exe,81.41
+3e937ff4-60e0-40c5-8a8f-36f42fb7c3b4,2026-11-14T03:55:29.048171+00:00,simulated,cpu_overload,True,95.44,95.7,1426.4,0.0,crypto_worker_sim.exe,81.13
+89abbc63-559a-4998-9448-c22e6557bdc6,2026-11-14T03:55:29.052281+00:00,simulated,cpu_overload,True,95.09,95.7,1426.4,0.0,crypto_worker_sim.exe,80.83

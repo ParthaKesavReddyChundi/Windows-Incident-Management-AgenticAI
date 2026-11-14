@@ -72,10 +72,14 @@ export const App: React.FC = () => {
     if (!lastEvent) return;
     const triggerEvents = [
       'incident_detected',
+      'incident_created',
       'investigation_started',
       'investigation_completed',
+      'investigation_update',
       'status_changed',
       'action_executed',
+      'action_executing',
+      'action_failed',
     ];
     if (triggerEvents.includes(lastEvent.type)) {
       fetchIncidentsData();

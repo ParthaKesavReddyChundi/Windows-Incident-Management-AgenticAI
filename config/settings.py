@@ -8,8 +8,9 @@ the project folder is placed.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import List
+from typing import Any, List, Union
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,7 +36,7 @@ class Settings(BaseSettings):
     app_log_level: str = "INFO"
 
     # ── CORS ───────────────────────────────────────────────────────────────────
-    cors_origins: List[str] = [
+    cors_origins: Union[List[str], str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
@@ -50,7 +51,10 @@ class Settings(BaseSettings):
 
     # ── Ollama ─────────────────────────────────────────────────────────────────
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "llama3.2:3b"
+    ollama_model: str = "qwen2.5-coder:7b"
+    ollama_timeout_seconds: float = 300.0
+    ollama_keep_alive: str = "60m"
+    ollama_num_ctx: int = 4096
 
     # ── RAG ────────────────────────────────────────────────────────────────────
     vector_store_path: Path = PROJECT_ROOT / "vector_store"
@@ -86,6 +90,23 @@ class Settings(BaseSettings):
     @property
     def models_dir(self) -> Path:
         return PROJECT_ROOT / "models"
+
+    @field_validator("cors_origins")
+    @classmethod
+    def assemble_cors_origins(cls, v: Any) -> List[str]:
+        if isinstance(v, str):
+            v_str = v.strip()
+            if v_str.startswith("[") and v_str.endswith("]"):
+                try:
+                    parsed = json.loads(v_str)
+                    if isinstance(parsed, list):
+                        return [str(item) for item in parsed]
+                except Exception:
+                    pass
+            return [origin.strip() for origin in v_str.split(",") if origin.strip()]
+        if isinstance(v, list):
+            return [str(item) for item in v]
+        return ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     @field_validator("app_log_level")
     @classmethod

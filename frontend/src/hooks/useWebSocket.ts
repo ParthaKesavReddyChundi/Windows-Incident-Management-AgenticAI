@@ -21,6 +21,7 @@ export function useWebSocket() {
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptsRef = useRef<number>(0);
+  const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const connect = useCallback(() => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
@@ -40,6 +41,16 @@ export function useWebSocket() {
       ws.onopen = () => {
         setConnectionState('connected');
         reconnectAttemptsRef.current = 0;
+        if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            try {
+              ws.send('ping');
+            } catch {
+              // ignore
+            }
+          }
+        }, 10000);
       };
 
       ws.onmessage = (event) => {
@@ -68,6 +79,10 @@ export function useWebSocket() {
       ws.onclose = () => {
         setConnectionState('disconnected');
         socketRef.current = null;
+        if (pingIntervalRef.current) {
+          clearInterval(pingIntervalRef.current);
+          pingIntervalRef.current = null;
+        }
 
         // Auto-reconnect with exponential backoff (1s, 2s, 4s, capped at 10s)
         const delay = Math.min(1000 * Math.pow(1.5, reconnectAttemptsRef.current), 10000);
@@ -82,6 +97,10 @@ export function useWebSocket() {
   }, []);
 
   const disconnect = useCallback(() => {
+    if (pingIntervalRef.current) {
+      clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
+    }
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
     }

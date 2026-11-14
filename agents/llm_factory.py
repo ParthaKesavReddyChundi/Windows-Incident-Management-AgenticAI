@@ -24,15 +24,18 @@ T = TypeVar("T", bound=BaseModel)
 def get_chat_llm(
     model: Optional[str] = None,
     temperature: float = 0.1,
-    timeout: float = 60.0,
+    timeout: Optional[float] = None,
 ) -> ChatOllama:
     """Instantiate a ChatOllama instance pointing to local Ollama server."""
     model_name = model or settings.ollama_model
+    effective_timeout = timeout if timeout is not None else settings.ollama_timeout_seconds
     return ChatOllama(
         model=model_name,
         base_url=settings.ollama_base_url,
         temperature=temperature,
-        timeout=timeout,
+        timeout=effective_timeout,
+        keep_alive=settings.ollama_keep_alive,
+        num_ctx=settings.ollama_num_ctx,
     )
 
 
@@ -95,7 +98,6 @@ async def invoke_structured_llm(
             # Fix unescaped backslashes commonly emitted in Windows paths/event logs
             sanitized = re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})', r'\\\\', json_str)
             data = json.loads(sanitized, strict=False)
-
 
         if isinstance(data, dict):
             if "properties" in data and isinstance(data["properties"], dict):

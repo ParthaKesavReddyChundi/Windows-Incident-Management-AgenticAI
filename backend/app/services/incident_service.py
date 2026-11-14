@@ -67,6 +67,8 @@ class IncidentService:
         snapshot_id: Optional[str] = None,
         source: str = "live",
         correlation_window_seconds: int = 300,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
     ) -> Tuple[Incident, AnomalyRecord, bool]:
         """
         Correlates an anomaly event into an existing active incident if one exists
@@ -129,10 +131,11 @@ class IncidentService:
             return existing_incident, anomaly_record, False
 
         # Create new incident
-        title = _format_incident_title(severity, top_features)
+        incident_title = title or _format_incident_title(severity, top_features)
+        incident_desc = description or f"Automated incident triggered by autoencoder reconstruction error {score:.4f} exceeding threshold {threshold:.4f}."
         new_incident = Incident(
-            title=title,
-            description=f"Automated incident triggered by autoencoder reconstruction error {score:.4f} exceeding threshold {threshold:.4f}.",
+            title=incident_title,
+            description=incident_desc,
             severity=severity.lower(),
             status="detected",
             source=source,

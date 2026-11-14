@@ -89,18 +89,20 @@ async def websocket_incidents(websocket: WebSocket) -> None:
         logger.debug("Failed sending initial snapshot on ws connect: %s", snap_err)
     try:
         while True:
-            # Keep connection alive; client can send ping messages
-            data = await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
-            if data == "ping":
-                await manager.send_to(websocket, "pong", {})
-    except asyncio.TimeoutError:
-        # Send server-side keepalive
-        try:
-            await manager.send_to(websocket, "heartbeat", {})
-        except Exception:
-            manager.disconnect(websocket)
+            try:
+                # Keep connection alive; handle client ping or incoming commands
+                data = await asyncio.wait_for(websocket.receive_text(), timeout=15.0)
+                if data == "ping":
+                    await manager.send_to(websocket, "pong", {})
+            except asyncio.TimeoutError:
+                # Idle period: send server heartbeat to keep proxy and socket active
+                try:
+                    await manager.send_to(websocket, "heartbeat", {})
+                except Exception:
+                    break
     except WebSocketDisconnect:
-        manager.disconnect(websocket)
+        pass
     except Exception as exc:
         logger.warning("WebSocket error: %s", exc)
+    finally:
         manager.disconnect(websocket)
