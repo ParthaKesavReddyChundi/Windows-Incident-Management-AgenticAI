@@ -25,18 +25,24 @@ def get_chat_llm(
     model: Optional[str] = None,
     temperature: float = 0.1,
     timeout: Optional[float] = None,
+    num_predict: int = 1536,
+    format: Optional[str] = None,
 ) -> ChatOllama:
-    """Instantiate a ChatOllama instance pointing to local Ollama server."""
+    """Instantiate a ChatOllama instance pointing to local Ollama server with sufficient token limits."""
     model_name = model or settings.ollama_model
-    effective_timeout = timeout if timeout is not None else settings.ollama_timeout_seconds
-    return ChatOllama(
-        model=model_name,
-        base_url=settings.ollama_base_url,
-        temperature=temperature,
-        timeout=effective_timeout,
-        keep_alive=settings.ollama_keep_alive,
-        num_ctx=settings.ollama_num_ctx,
-    )
+    effective_timeout = timeout if timeout is not None else min(settings.ollama_timeout_seconds, 120.0)
+    kwargs: Dict[str, Any] = {
+        "model": model_name,
+        "base_url": settings.ollama_base_url,
+        "temperature": temperature,
+        "timeout": effective_timeout,
+        "keep_alive": settings.ollama_keep_alive,
+        "num_ctx": settings.ollama_num_ctx,
+        "num_predict": num_predict,
+    }
+    if format:
+        kwargs["format"] = format
+    return ChatOllama(**kwargs)
 
 
 async def invoke_structured_llm(
@@ -46,11 +52,14 @@ async def invoke_structured_llm(
     system_instruction: Optional[str] = None,
 ) -> T:
     """
-    Invoke LLM requesting structured Pydantic output, with regex/JSON extraction fallback.
+    Invoke LLM requesting structured Pydantic output, with regex/JSON extraction fallback
+    and automatic event-loop reconnection resilience.
     """
+    active_llm = llm
+
     # 1. First attempt: LangChain native with_structured_output
     try:
-        structured_llm = llm.with_structured_output(schema)
+        structured_llm = active_llm.with_structured_output(schema)
         messages = []
         if system_instruction:
             messages.append(("system", system_instruction))
@@ -62,11 +71,15 @@ async def invoke_structured_llm(
         elif isinstance(result, dict):
             return schema.model_validate(result)
     except Exception as e:
+        err_msg = str(e)
         logger.warning(
-            f"Native structured output attempt failed ({e}); attempting text JSON parsing fallback"
+            f"Native structured output attempt failed ({err_msg}); attempting text JSON parsing fallback"
         )
+        if "Event loop is closed" in err_msg or "closed" in err_msg.lower():
+            logger.info("Re-instantiating ChatOllama client on active event loop...")
+            active_llm = get_chat_llm(temperature=getattr(active_llm, "temperature", 0.1))
 
-    # 2. Second attempt: Raw invocation with JSON instruction
+    # 2. Second attempt: Raw invocation with grammar-constrained JSON format
     json_prompt = (
         f"{prompt}\n\n"
         f"IMPORTANT: Respond ONLY with a valid JSON object matching this schema:\n"
@@ -78,7 +91,27 @@ async def invoke_structured_llm(
         messages.append(("system", system_instruction))
     messages.append(("user", json_prompt))
 
-    raw_response = await llm.ainvoke(messages)
+    # Use format='json' and num_predict=1536 to enforce instantaneous JSON grammar termination
+    fallback_llm = get_chat_llm(
+        temperature=getattr(active_llm, "temperature", 0.1),
+        format="json",
+        num_predict=1536,
+    )
+
+    try:
+        raw_response = await fallback_llm.ainvoke(messages)
+    except Exception as invoke_err:
+        if "Event loop is closed" in str(invoke_err) or "closed" in str(invoke_err).lower():
+            logger.info("Event loop reconnect on fallback invocation...")
+            fallback_llm = get_chat_llm(
+                temperature=getattr(active_llm, "temperature", 0.1),
+                format="json",
+                num_predict=1536,
+            )
+            raw_response = await fallback_llm.ainvoke(messages)
+        else:
+            raise invoke_err
+
     text = str(raw_response.content).strip()
 
     # Extract JSON substring
@@ -103,7 +136,10 @@ async def invoke_structured_llm(
             if "properties" in data and isinstance(data["properties"], dict):
                 props = data["properties"]
                 if any(k in props for k in schema.model_fields.keys()):
-                    data = props
+                    # Only accept props if the values are not raw schema definitions
+                    first_val = next((v for k, v in props.items() if k in schema.model_fields), None)
+                    if not (isinstance(first_val, dict) and ("type" in first_val or "description" in first_val)):
+                        data = props
             elif "response" in data and isinstance(data["response"], dict):
                 resp = data["response"]
                 if any(k in resp for k in schema.model_fields.keys()):

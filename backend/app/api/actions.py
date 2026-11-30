@@ -197,3 +197,47 @@ async def reject_action(
         logger.error(f"Action rejection failed for {action_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Rejection error: {e}")
     return result
+
+
+@router.post("/{action_id}/verify")
+async def verify_action_remediation(
+    action_id: str,
+    stabilization_seconds: float = Query(default=2.5, ge=0.5, le=30.0),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """
+    Perform live telemetry verification for a specific remediation action.
+    """
+    from sqlalchemy.orm import selectinload
+    from database.models import RemediationActionRecord
+    from remediation.telemetry_verification import TelemetryVerificationService
+
+    stmt = (
+        select(RemediationActionRecord)
+        .options(selectinload(RemediationActionRecord.incident))
+        .where(RemediationActionRecord.id == action_id)
+    )
+    res = await db.execute(stmt)
+    action = res.scalar_one_or_none()
+    if not action:
+        raise HTTPException(status_code=404, detail=f"Action '{action_id}' not found")
+
+    pre_snap = await TelemetryVerificationService.capture_baseline(action.incident, action)
+    v_record = await TelemetryVerificationService.verify_remediation(
+        incident_id=action.incident_id,
+        action_id=action_id,
+        db=db,
+        pre_snapshot=pre_snap,
+        stabilization_seconds=stabilization_seconds,
+    )
+    return {
+        "verification_id": v_record.id,
+        "action_id": action_id,
+        "incident_id": action.incident_id,
+        "status": v_record.status,
+        "explanation": v_record.explanation,
+        "comparisons": v_record.metric_comparisons,
+        "side_effects": v_record.side_effects,
+        "verified_at": v_record.verified_at.isoformat(),
+        "stabilization_seconds": v_record.stabilization_seconds,
+    }

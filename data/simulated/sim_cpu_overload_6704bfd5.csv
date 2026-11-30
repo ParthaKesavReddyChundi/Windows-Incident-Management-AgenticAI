@@ -1,0 +1,3 @@
+snapshot_id,timestamp,source,label,is_anomaly,cpu_percent,memory_percent,network_bytes_sent_sec,disk_write_bytes_sec,top_process,top_process_cpu
+6704bfd5-5af3-49f9-a836-752955c6efd0,2026-11-29T10:46:47.316533+00:00,simulated,cpu_overload,True,91.08,98.9,14912.199999999999,0.0,crypto_worker_sim.exe,77.42
+48560f20-41a9-4183-8705-55be26805e5c,2026-11-29T10:46:47.317082+00:00,simulated,cpu_overload,True,92.58,98.9,14912.199999999999,0.0,crypto_worker_sim.exe,78.7

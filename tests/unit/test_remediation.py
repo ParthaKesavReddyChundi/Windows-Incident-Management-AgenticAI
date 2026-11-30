@@ -692,3 +692,146 @@ class TestActionsAPIEndpoints:
             json={"rejected_by": "test_operator", "reason": "Test"},
         )
         assert response.status_code in (422, 404, 500)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# TestEnhancedSafetyAndVerificationPolicy
+# ══════════════════════════════════════════════════════════════════════════════
+
+class TestEnhancedSafetyAndVerificationPolicy:
+    """Tests for strengthened medium/high approval, IP checks, dry-run, and verification failure."""
+
+    def test_medium_risk_requires_human_approval(self) -> None:
+        assert SafetyGuard.requires_human_approval("kill_process") is True
+        assert SafetyGuard.requires_human_approval("restart_service") is True
+        assert SafetyGuard.requires_human_approval("block_ip") is True
+        assert SafetyGuard.requires_human_approval("throttle_process") is False
+
+        with pytest.raises(SafetyViolation, match="explicit human approval"):
+            SafetyGuard.validate_action(
+                action_type="kill_process",
+                target="crypto_worker_sim",
+                parameters={"process_name": "crypto_worker_sim"},
+                risk_level="low",  # AI attempts to downplay risk
+                requires_human_approval=False,
+            )
+
+    @pytest.mark.parametrize("bad_ip", ["127.0.0.1", "169.254.10.20", "224.0.0.1", "255.255.255.255"])
+    def test_forbidden_ip_addresses_rejected(self, bad_ip: str) -> None:
+        with pytest.raises(SafetyViolation):
+            SafetyGuard.validate_action(
+                action_type="block_ip",
+                target=bad_ip,
+                parameters={"remote_ip": bad_ip},
+                risk_level="high",
+                requires_human_approval=True,
+            )
+
+    @pytest.mark.asyncio
+    async def test_dry_run_does_not_mutate_action_or_run_powershell(self) -> None:
+        from database.models import Incident, RemediationActionRecord
+        from remediation.remediation_service import RemediationService
+
+        inc = Incident(id="inc-dry-1", title="Test CPU", description="Test", status="awaiting_approval")
+        act = RemediationActionRecord(
+            id="act-dry-1",
+            incident_id="inc-dry-1",
+            action_type="kill_process",
+            description="Stop test process",
+            risk_level="medium",
+            status="proposed",
+            parameters={"process_name": "test_proc", "pid": 99999},
+        )
+        act.incident = inc
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = act
+        mock_db = AsyncMock()
+        mock_db.execute.return_value = mock_result
+
+        svc = RemediationService()
+        svc.verifier.verify = AsyncMock()  # Must NOT be called during dry_run
+
+        res = await svc.approve_and_execute(
+            action_id="act-dry-1",
+            approved_by="operator",
+            db=mock_db,
+            dry_run=True,
+        )
+
+        assert res["dry_run"] is True
+        assert res["simulated"] is True
+        assert res["validation_passed"] is True
+        assert res["final_status"] == "dry_run_complete"
+        assert act.status == "proposed"
+        svc.verifier.verify.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_execution_success_with_verification_failure_keeps_incident_open(self) -> None:
+        from database.models import Incident, RemediationActionRecord
+        from remediation.action_executor import ExecutionResult
+        from remediation.remediation_service import RemediationService
+        from remediation.rollback_engine import RollbackResult
+        from remediation.verification_engine import VerificationResult
+
+        inc = Incident(id="inc-ver-1", title="Test CPU", description="Test", status="awaiting_approval")
+        act = RemediationActionRecord(
+            id="act-ver-1",
+            incident_id="inc-ver-1",
+            action_type="kill_process",
+            description="Stop test process",
+            risk_level="medium",
+            status="proposed",
+            parameters={"process_name": "test_proc", "pid": 99999},
+        )
+        act.incident = inc
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = act
+        mock_db = AsyncMock()
+        mock_db.execute.return_value = mock_result
+        mock_db.add = MagicMock()
+
+        svc = RemediationService()
+        svc.executor.execute = AsyncMock(
+            return_value=ExecutionResult(
+                action_id="act-ver-1",
+                action_type="kill_process",
+                success=True,
+                returncode=0,
+                stdout="Process stop requested",
+                stderr="",
+                command_used=["powershell.exe"],
+                elapsed_seconds=0.1,
+            )
+        )
+        svc.verifier.verify = AsyncMock(
+            return_value=VerificationResult(
+                action_type="kill_process",
+                verified=False,
+                check_output="FAIL: Process still running",
+                details="Process respawned",
+            )
+        )
+        svc.rollback.execute_rollback = AsyncMock(
+            return_value=RollbackResult(
+                action_type="kill_process",
+                rollback_triggered=True,
+                success=True,
+                stdout="Rollback noted",
+                stderr="",
+            )
+        )
+
+        with patch("remediation.telemetry_verification.TelemetryVerificationService.capture_baseline", new=AsyncMock(return_value={})):
+            res = await svc.approve_and_execute(
+                action_id="act-ver-1",
+                approved_by="operator",
+                db=mock_db,
+                dry_run=False,
+            )
+
+        assert res["final_status"] == "failed"
+        assert act.execution_result["execution_status"] == "executed"
+        assert act.execution_result["verification_status"] == "verification_failed"
+        assert inc.status == "awaiting_approval"  # Must remain open, never resolved!

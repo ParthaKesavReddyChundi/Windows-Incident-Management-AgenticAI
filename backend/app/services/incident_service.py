@@ -230,6 +230,7 @@ class IncidentService:
                     selectinload(Incident.anomalies),
                     selectinload(Incident.actions),
                     selectinload(Incident.audit_logs),
+                    selectinload(Incident.verifications),
                 )
                 .where(Incident.id == incident_id)
             )

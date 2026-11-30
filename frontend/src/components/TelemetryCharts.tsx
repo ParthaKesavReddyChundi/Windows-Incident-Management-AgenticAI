@@ -62,7 +62,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
             y1={padding}
             x2={width - padding}
             y2={padding}
-            stroke="#2e303a"
+            stroke="rgba(148, 163, 184, 0.14)"
             strokeDasharray="4 4"
           />
           <line
@@ -70,7 +70,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
             y1={height / 2}
             x2={width - padding}
             y2={height / 2}
-            stroke="#2e303a"
+            stroke="rgba(148, 163, 184, 0.14)"
             strokeDasharray="4 4"
           />
           <line
@@ -78,7 +78,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
             y1={height - padding}
             x2={width - padding}
             y2={height - padding}
-            stroke="#2e303a"
+            stroke="rgba(148, 163, 184, 0.18)"
           />
 
           {/* Shaded Area */}
@@ -88,7 +88,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
             d={pathD}
             fill="none"
             stroke={color}
-            strokeWidth="2.5"
+            strokeWidth="2"
             strokeLinecap="round"
           />
 
@@ -96,8 +96,8 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
           <circle
             cx={points[points.length - 1].x}
             cy={points[points.length - 1].y}
-            r="4"
-            fill="#ffffff"
+            r="3.5"
+            fill="#f1f5f9"
             stroke={color}
             strokeWidth="2"
           />
@@ -137,7 +137,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
         <div className="charts-row">
           <div className="chart-box">
             <div className="chart-title">CPU Utilization (%)</div>
-            {renderLineChart(cpuData, '#38bdf8', 'cpuGrad')}
+            {renderLineChart(cpuData, '#3b82f6', 'cpuGrad')}
           </div>
           <div className="chart-box">
             <div className="chart-title">RAM Utilization (%)</div>
@@ -150,20 +150,33 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
           <div className="per-core-section">
             <div className="per-core-header">Logical Core Distribution ({perCore.length} Cores)</div>
             <div className="cores-grid">
-              {perCore.map((coreVal: number, i: number) => (
-                <div key={i} className="core-bar-wrapper">
-                  <span className="core-label">C{i}</span>
-                  <div className="core-bar-bg">
-                    <div
-                      className={`core-bar-fill ${
-                        coreVal > 80 ? 'fill-red' : coreVal > 50 ? 'fill-amber' : 'fill-blue'
-                      }`}
-                      style={{ height: `${Math.min(coreVal, 100)}%` }}
-                    />
+              {perCore.map((rawVal: number, i: number) => {
+                const isValid = typeof rawVal === 'number' && Number.isFinite(rawVal);
+                const clamped = isValid ? Math.min(Math.max(rawVal, 0), 100) : 0;
+                const fillClass =
+                  clamped > 80 ? 'fill-red' : clamped > 50 ? 'fill-amber' : 'fill-blue';
+                const valClass =
+                  clamped > 80 ? 'core-val-red' : clamped > 50 ? 'core-val-amber' : '';
+
+                return (
+                  <div
+                    key={i}
+                    className="core-bar-wrapper"
+                    title={`Core ${i}: ${isValid ? `${clamped.toFixed(1)}%` : 'N/A'}`}
+                  >
+                    <span className="core-label">C{i}</span>
+                    <div className="core-bar-bg">
+                      <div
+                        className={`core-bar-fill ${fillClass}`}
+                        style={{ height: `${clamped}%` }}
+                      />
+                    </div>
+                    <span className={`core-val ${valClass}`}>
+                      {isValid ? `${clamped.toFixed(0)}%` : 'N/A'}
+                    </span>
                   </div>
-                  <span className="core-val">{coreVal.toFixed(0)}%</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

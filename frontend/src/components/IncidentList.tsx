@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import type { Incident, IncidentStatus, Severity } from '../types';
+import { formatIST } from '../utils/timezone';
 
 interface IncidentListProps {
   incidents: Incident[];
@@ -179,7 +180,7 @@ export const IncidentList: React.FC<IncidentListProps> = ({
                 <div className="card-bottom-row">
                   <div className="timestamp-group">
                     <Calendar size={13} className="text-muted" />
-                    <span>{new Date(incident.detected_at).toLocaleString()}</span>
+                    <span>{formatIST(incident.detected_at)}</span>
                   </div>
 
                   <div className="card-actions-group">

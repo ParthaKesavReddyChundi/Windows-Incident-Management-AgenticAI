@@ -107,8 +107,8 @@ class TestCollectorManager:
         await mgr.start()
         assert mgr.is_running is True
 
-        # Wait up to 5 seconds for at least 1 snapshot to be collected
-        for _ in range(50):
+        # Wait up to 10 seconds for at least 1 snapshot to be collected on Windows
+        for _ in range(100):
             if mgr.snapshots_collected >= 1:
                 break
             await asyncio.sleep(0.1)

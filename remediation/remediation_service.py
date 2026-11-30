@@ -110,25 +110,18 @@ class RemediationService:
         rollback_plan = action.rollback_plan or ""
 
         logger.info(
-            f"RemediationService: Processing approval for action {action_id} "
-            f"type={action_type} approved_by={approved_by} dry_run={dry_run}"
+            f"RemediationService: Processing {'dry-run preview' if dry_run else 'approval'} "
+            f"for action {action_id} type={action_type} actor={approved_by}"
         )
 
-        # 2. Log approval in audit trail
-        AuditLogger.log_action_approved(
-            incident_id=incident_id,
-            action_id=action_id,
-            action_type=action_type,
-            approved_by=approved_by,
-        )
-
-        # 3. Safety guard validation (last line of defence)
+        # 2. Safety guard validation (last line of defence, enforced before approval/execution)
+        authoritative_risk = SafetyGuard.get_authoritative_risk(action_type)
         try:
             SafetyGuard.validate_action(
                 action_type=action_type,
                 target=target,
                 parameters=parameters,
-                risk_level=action.risk_level,
+                risk_level=authoritative_risk,
                 requires_human_approval=True,
             )
         except SafetyViolation as e:
@@ -138,6 +131,16 @@ class RemediationService:
                 action_type=action_type,
                 violation_message=str(e),
             )
+            if dry_run:
+                return {
+                    "action_id": action_id,
+                    "action_type": action_type,
+                    "dry_run": True,
+                    "validation_passed": False,
+                    "authoritative_risk": authoritative_risk,
+                    "final_status": "validation_failed",
+                    "error": f"Guardrail Safety Policy Blocked Preview: {e}",
+                }
             action.status = "failed"
             action.executed_at = datetime.now(timezone.utc)
             action.execution_result = {
@@ -151,6 +154,8 @@ class RemediationService:
                 },
                 "verification": None,
                 "rollback": None,
+                "execution_status": "validation_failed",
+                "verification_status": "not_run",
                 "final_status": "failed",
             }
             await db.commit()
@@ -162,8 +167,44 @@ class RemediationService:
                 "error": f"Guardrail Safety Policy Blocked Execution: {e}",
             }
 
-        # 4. Transition action to executing
-        action.status = "executing" if not dry_run else "proposed"
+        # 3. Safe Dry-Run Path: NEVER mutate status, log approval, or run live OS/PowerShell commands
+        if dry_run:
+            exec_result = await self.executor.execute(
+                action_id=action_id,
+                action_type=action_type,
+                target=target,
+                parameters=parameters,
+                risk_level=authoritative_risk,
+                requires_human_approval=True,
+                dry_run=True,
+            )
+            return {
+                "action_id": action_id,
+                "action_type": action_type,
+                "target": target,
+                "parameters": parameters,
+                "authoritative_risk": authoritative_risk,
+                "requires_human_approval": SafetyGuard.requires_human_approval(action_type),
+                "validation_passed": True,
+                "dry_run": True,
+                "simulated": True,
+                "execution": exec_result.to_dict(),
+                "verification": None,
+                "rollback": None,
+                "telemetry_verification": None,
+                "final_status": "dry_run_complete",
+            }
+
+        # 4. Log human approval in audit trail
+        AuditLogger.log_action_approved(
+            incident_id=incident_id,
+            action_id=action_id,
+            action_type=action_type,
+            approved_by=approved_by,
+        )
+
+        # 5. Transition action to executing
+        action.status = "executing"
         action.approved_by = approved_by
         await db.commit()
 
@@ -173,19 +214,28 @@ class RemediationService:
             action_type=action_type,
             target=target,
             actor=approved_by,
-            dry_run=dry_run,
+            dry_run=False,
         )
 
-        # 5. Broadcast execution start over WebSocket
+        # 6. Broadcast execution start over WebSocket
         await ws_manager.broadcast(
             "action_executing",
             {
                 "incident_id": incident_id,
                 "action_id": action_id,
                 "action_type": action_type,
-                "dry_run": dry_run,
+                "dry_run": False,
             },
         )
+
+        # Stage A: Capture Baseline Live Telemetry Snapshot before remediation
+        pre_telemetry: Dict[str, Any] = {}
+        if not dry_run and action.incident:
+            try:
+                from remediation.telemetry_verification import TelemetryVerificationService
+                pre_telemetry = await TelemetryVerificationService.capture_baseline(action.incident, action)
+            except Exception as snap_err:
+                logger.warning(f"Failed to capture pre-remediation baseline: {snap_err}")
 
         # 6. Execute action
         exec_result = await self.executor.execute(
@@ -250,15 +300,24 @@ class RemediationService:
                 error_message=rollback_result.error_message,
             )
 
-        # 10. Persist final action state
+        # 10. Persist final action state (distinguishing execution vs verification)
         if not dry_run:
             final_status = "executed" if (exec_result.success and verification.verified) else "failed"
+            exec_status_label = "executed" if exec_result.success else "execution_failed"
+            verif_status_label = (
+                "verification_passed"
+                if (exec_result.success and verification.verified)
+                else ("verification_failed" if exec_result.success else "not_run")
+            )
             action.status = final_status
             action.executed_at = datetime.now(timezone.utc)
             action.execution_result = {
                 "execution": exec_result.to_dict(),
                 "verification": verification.to_dict(),
                 "rollback": rollback_result.to_dict() if rollback_result else None,
+                "execution_status": exec_status_label,
+                "verification_status": verif_status_label,
+                "authoritative_risk": authoritative_risk,
             }
 
             # Append audit log record to database
@@ -291,6 +350,37 @@ class RemediationService:
             await db.commit()
             await db.refresh(action)
 
+            # Step 10b: Stage B Live Telemetry Verification & Stabilization Assessment
+            telemetry_verification_dict = None
+            if pre_telemetry and action.incident:
+                try:
+                    from remediation.telemetry_verification import TelemetryVerificationService
+                    # Allow 2-3 seconds stabilization period
+                    stab_sec = 2.0 if action_type in ["kill_process", "block_ip"] else 3.0
+                    v_record = await TelemetryVerificationService.verify_remediation(
+                        incident_id=incident_id,
+                        action_id=action_id,
+                        db=db,
+                        pre_snapshot=pre_telemetry,
+                        stabilization_seconds=stab_sec,
+                    )
+                    telemetry_verification_dict = {
+                        "id": v_record.id,
+                        "status": v_record.status,
+                        "explanation": v_record.explanation,
+                        "comparisons": v_record.metric_comparisons,
+                        "side_effects": v_record.side_effects,
+                        "verified_at": v_record.verified_at.isoformat(),
+                    }
+                    # Update execution_result with telemetry verification data
+                    current_res = dict(action.execution_result or {})
+                    current_res["telemetry_verification"] = telemetry_verification_dict
+                    action.execution_result = current_res
+                    await db.commit()
+                    await db.refresh(action)
+                except Exception as tv_err:
+                    logger.error(f"Post-remediation telemetry verification failed: {tv_err}", exc_info=True)
+
         # 11. Broadcast result over WebSocket
         await ws_manager.broadcast(
             "action_executed" if (exec_result.success and verification.verified) else "action_failed",
@@ -317,6 +407,7 @@ class RemediationService:
             "execution": exec_result.to_dict(),
             "verification": verification.to_dict(),
             "rollback": rollback_result.to_dict() if rollback_result else None,
+            "telemetry_verification": telemetry_verification_dict if not dry_run else None,
             "final_status": action.status if not dry_run else "dry_run_complete",
         }
 

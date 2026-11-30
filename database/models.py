@@ -71,6 +71,9 @@ class Incident(Base):
     audit_logs: Mapped[List["AuditLogRecord"]] = relationship(
         "AuditLogRecord", back_populates="incident", cascade="all, delete-orphan", lazy="selectin"
     )
+    verifications: Mapped[List["RemediationVerificationRecord"]] = relationship(
+        "RemediationVerificationRecord", back_populates="incident", cascade="all, delete-orphan", lazy="selectin"
+    )
 
     __table_args__ = (
         Index("ix_incidents_status", "status"),
@@ -132,6 +135,9 @@ class RemediationActionRecord(Base):
     executed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     incident: Mapped["Incident"] = relationship("Incident", back_populates="actions")
+    verifications: Mapped[List["RemediationVerificationRecord"]] = relationship(
+        "RemediationVerificationRecord", back_populates="action", cascade="all, delete-orphan", lazy="selectin"
+    )
 
     __table_args__ = (
         Index("ix_actions_status", "status"),
@@ -157,4 +163,80 @@ class AuditLogRecord(Base):
 
     __table_args__ = (
         Index("ix_audit_logs_timestamp", "timestamp"),
+    )
+
+
+class RemediationVerificationRecord(Base):
+    """
+    Stores before-and-after live telemetry verification records for remediation actions.
+    Tracks mathematical deltas, status (verified_successful, partially_successful,
+    unsuccessful, inconclusive, potential_side_effects), stabilization time, and explanations.
+    """
+    __tablename__ = "remediation_verifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    incident_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    action_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("remediation_actions.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    status: Mapped[str] = mapped_column(String(40), nullable=False)  # verified_successful, partially_successful, unsuccessful, inconclusive, potential_side_effects
+    incident_type: Mapped[str] = mapped_column(String(60), nullable=False, default="general")
+    stabilization_seconds: Mapped[float] = mapped_column(Float, default=3.0)
+    
+    pre_telemetry: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    post_telemetry: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    metric_comparisons: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    side_effects: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, nullable=True, default=list)
+    execution_duration_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+
+    incident: Mapped["Incident"] = relationship("Incident", back_populates="verifications")
+    action: Mapped[Optional["RemediationActionRecord"]] = relationship("RemediationActionRecord", back_populates="verifications")
+
+    __table_args__ = (
+        Index("ix_verifications_status", "status"),
+        Index("ix_verifications_verified_at", "verified_at"),
+    )
+
+
+class ModelBenchmarkRecord(Base):
+    """
+    Stores persistent benchmark run results for the 6 anomaly detection models.
+    """
+    __tablename__ = "model_benchmarks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    dataset_name: Mapped[str] = mapped_column(String(50), nullable=False, index=True)  # windows10, windows7
+    model_name: Mapped[str] = mapped_column(String(50), nullable=False, index=True)    # isolation_forest, lof, ocsvm, autoencoder, vae, dae
+    model_family: Mapped[str] = mapped_column(String(30), nullable=False)              # machine_learning, deep_learning
+    evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    
+    # Detection Performance Metrics
+    accuracy: Mapped[float] = mapped_column(Float, default=0.0)
+    precision: Mapped[float] = mapped_column(Float, default=0.0)
+    recall: Mapped[float] = mapped_column(Float, default=0.0)
+    f1_score: Mapped[float] = mapped_column(Float, default=0.0)
+    roc_auc: Mapped[float] = mapped_column(Float, default=0.0)
+    pr_auc: Mapped[float] = mapped_column(Float, default=0.0)
+    false_positive_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    threshold: Mapped[float] = mapped_column(Float, default=0.0)
+    
+    # Operational Performance
+    training_time_seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    inference_latency_ms: Mapped[float] = mapped_column(Float, default=0.0)  # per 1000 samples
+    model_size_kb: Mapped[float] = mapped_column(Float, default=0.0)
+    memory_mb: Mapped[float] = mapped_column(Float, default=0.0)
+    
+    # Detailed breakdown
+    confusion_matrix: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    attack_breakdown: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)
+    hyperparameters: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+    metadata_info: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
+
+    __table_args__ = (
+        Index("ix_benchmark_dataset_model", "dataset_name", "model_name"),
     )

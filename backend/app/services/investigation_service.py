@@ -112,6 +112,18 @@ class InvestigationService:
                 }
 
         # 4. Retrieve RAG domain context
+        await ws_manager.broadcast(
+            "investigation_update",
+            {
+                "incident_id": incident.id,
+                "status": "investigating",
+                "step": "context_retrieval",
+                "stage": "rag",
+                "progress": 15,
+                "agent": "RAG Knowledge Base",
+                "message": "Retrieving domain runbooks and Windows troubleshooting guides...",
+            },
+        )
         if override_rag_context:
             rag_context = override_rag_context
         else:
@@ -137,7 +149,23 @@ class InvestigationService:
 
         # 6. Execute LangGraph multi-agent pipeline
         logger.info("Executing LangGraph investigation graph...")
-        final_state: Dict[str, Any] = await self.graph.ainvoke(initial_state)
+        try:
+            final_state: Dict[str, Any] = await self.graph.ainvoke(initial_state)
+        except Exception as e:
+            logger.error(f"Investigation execution failed for incident {incident.id}: {e}", exc_info=True)
+            await ws_manager.broadcast(
+                "investigation_update",
+                {
+                    "incident_id": incident.id,
+                    "status": incident.status,
+                    "step": "investigation_failed",
+                    "stage": "failed",
+                    "progress": 0,
+                    "message": f"Investigation halted: {str(e)}",
+                    "error": str(e),
+                },
+            )
+            raise
 
         diagnosis_data = final_state.get("diagnosis")
         security_data = final_state.get("security_assessment")
@@ -173,15 +201,15 @@ class InvestigationService:
                 )
                 db.add(action_record)
 
-        # 8. Advance state machine to AWAITING_APPROVAL
-        if IncidentStateMachine.can_transition(incident.status, "awaiting_approval"):
-            audit_entry = IncidentStateMachine.transition(
-                incident=incident,
-                target_status="awaiting_approval",
-                actor="remediation_agent",
-                reason="Remediation actions proposed; awaiting administrator approval",
-            )
-            db.add(audit_entry)
+            # 8. Advance state machine to AWAITING_APPROVAL
+            if IncidentStateMachine.can_transition(incident.status, "awaiting_approval"):
+                audit_entry = IncidentStateMachine.transition(
+                    incident=incident,
+                    target_status="awaiting_approval",
+                    actor="remediation_agent",
+                    reason="Remediation actions proposed; awaiting administrator approval",
+                )
+                db.add(audit_entry)
 
         await db.commit()
         await db.refresh(incident)
@@ -193,6 +221,9 @@ class InvestigationService:
                 "incident_id": incident.id,
                 "status": incident.status,
                 "step": "investigation_completed",
+                "stage": "complete",
+                "progress": 100,
+                "message": "Autonomous multi-agent investigation completed successfully. Actions awaiting approval.",
                 "root_cause": incident.root_cause,
                 "confidence": incident.confidence,
                 "actions_count": len(remediation_data.get("proposed_actions", [])) if remediation_data else 0,

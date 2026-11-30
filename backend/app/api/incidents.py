@@ -21,6 +21,7 @@ from backend.app.schemas.incident import (
     IncidentUpdateStatus,
     RemediationActionCreate,
     RemediationActionResponse,
+    RemediationVerificationResponse,
 )
 from backend.app.services.incident_service import IncidentService
 from database.session import get_db
@@ -221,3 +222,67 @@ async def get_incident_investigation(
         "security_assessment": incident.security_assessment,
         "recommended_actions": incident.recommended_actions,
     }
+
+
+# ── Remediation Verification Endpoints ────────────────────────────────────────
+
+@router.get("/{incident_id}/verifications", response_model=List[RemediationVerificationResponse])
+async def get_incident_verifications(
+    incident_id: str,
+    session: AsyncSession = Depends(get_db),
+) -> List[RemediationVerificationResponse]:
+    """Retrieve the full history of live telemetry remediation verifications for this incident."""
+    from sqlalchemy import select
+    from database.models import RemediationVerificationRecord
+
+    stmt = (
+        select(RemediationVerificationRecord)
+        .where(RemediationVerificationRecord.incident_id == incident_id)
+        .order_by(RemediationVerificationRecord.verified_at.desc())
+    )
+    res = await session.execute(stmt)
+    records = res.scalars().all()
+    return [RemediationVerificationResponse.model_validate(r) for r in records]
+
+
+@router.post("/{incident_id}/verify", response_model=RemediationVerificationResponse)
+async def trigger_incident_remediation_verification(
+    incident_id: str,
+    action_id: Optional[str] = Query(None, description="Optional remediation action ID to verify"),
+    stabilization_seconds: float = Query(default=3.0, ge=0.5, le=30.0),
+    session: AsyncSession = Depends(get_db),
+) -> RemediationVerificationResponse:
+    """
+    Trigger an on-demand live telemetry verification comparison for an incident.
+    Captures baseline telemetry, applies stabilization interval, captures post-remediation
+    telemetry, evaluates mathematical deltas, and stores the verification outcome.
+    """
+    from remediation.telemetry_verification import TelemetryVerificationService
+
+    incident = await IncidentService.get_incident(session, incident_id, include_children=True)
+    if not incident:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found.")
+
+    matched_action = None
+    if action_id:
+        for act in incident.actions:
+            if act.id == action_id:
+                matched_action = act
+                break
+    elif incident.actions:
+        # Default to latest executed action if not specified
+        matched_action = incident.actions[-1]
+
+    # Stage A: Capture baseline
+    pre_snap = await TelemetryVerificationService.capture_baseline(incident, matched_action)
+
+    # Stage B: Run verification with stabilization
+    verification_record = await TelemetryVerificationService.verify_remediation(
+        incident_id=incident_id,
+        action_id=matched_action.id if matched_action else None,
+        db=session,
+        pre_snapshot=pre_snap,
+        stabilization_seconds=stabilization_seconds,
+    )
+
+    return RemediationVerificationResponse.model_validate(verification_record)

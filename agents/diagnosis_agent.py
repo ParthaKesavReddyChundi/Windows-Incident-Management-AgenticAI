@@ -35,7 +35,13 @@ class DiagnosisAgent:
     """
 
     def __init__(self, llm: Optional[ChatOllama] = None) -> None:
-        self.llm = llm or get_chat_llm(temperature=0.1)
+        self._llm = llm
+
+    @property
+    def llm(self) -> ChatOllama:
+        if self._llm is not None:
+            return self._llm
+        return get_chat_llm(temperature=0.1)
 
     async def analyze(
         self,

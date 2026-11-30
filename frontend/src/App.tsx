@@ -6,6 +6,7 @@ import { IncidentList } from './components/IncidentList';
 import { IncidentDetailModal } from './components/IncidentDetailModal';
 import { SimulatorPanel } from './components/SimulatorPanel';
 import { KnowledgeSearch } from './components/KnowledgeSearch';
+import { ModelBenchmarkingDashboard } from './components/ModelBenchmarkingDashboard';
 import { useWebSocket } from './hooks/useWebSocket';
 import {
   getIncidents,
@@ -20,7 +21,7 @@ import {
 import type { Incident, StatsSummary, TelemetrySnapshot } from './types';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'incidents' | 'knowledge' | 'simulator'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'incidents' | 'knowledge' | 'simulator' | 'benchmarking'>('dashboard');
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
@@ -260,6 +261,10 @@ export const App: React.FC = () => {
             <SimulatorPanel />
           </div>
         )}
+
+        {activeTab === 'benchmarking' && (
+          <ModelBenchmarkingDashboard lastEvent={lastEvent} />
+        )}
       </main>
 
       {/* Incident Detail Modal */}
@@ -271,6 +276,7 @@ export const App: React.FC = () => {
         onApproveAction={handleApproveAction}
         onRejectAction={handleRejectAction}
         onResolve={handleResolve}
+        lastEvent={lastEvent}
       />
     </div>
   );

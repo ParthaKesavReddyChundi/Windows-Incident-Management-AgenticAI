@@ -8,6 +8,7 @@ import {
   Cpu,
   BookOpen,
   Zap,
+  Brain,
 } from 'lucide-react';
 import type { ConnectionState, TelemetrySnapshot } from '../types';
 
@@ -70,6 +71,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Zap size={18} />
           <span>Simulator</span>
+        </button>
+        <button
+          className={`nav-tab ${activeTab === 'benchmarking' ? 'active' : ''}`}
+          onClick={() => setActiveTab('benchmarking')}
+        >
+          <Brain size={18} />
+          <span>Model Benchmarking</span>
         </button>
       </nav>
 

@@ -36,7 +36,7 @@ class IncidentStateMachine:
     """
 
     ALLOWED_TRANSITIONS: Dict[str, Set[str]] = {
-        "detected": {"investigating", "awaiting_approval", "dismissed", "resolved"},
+        "detected": {"investigating", "awaiting_approval", "dismissed"},
         "investigating": {"awaiting_approval", "remediating", "resolved", "dismissed"},
         "awaiting_approval": {"remediating", "investigating", "dismissed", "resolved"},
         "remediating": {"mitigated", "investigating", "resolved"},

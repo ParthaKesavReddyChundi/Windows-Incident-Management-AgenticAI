@@ -3,9 +3,12 @@
  */
 
 import type {
+  BenchmarkReport,
+  BenchmarkStatus,
   Incident,
   IncidentAction,
   RAGQueryResponse,
+  RemediationVerification,
   StatsSummary,
   TelemetrySnapshot,
 } from '../types';
@@ -134,15 +137,51 @@ export async function getIncidentActions(id: string): Promise<IncidentAction[]> 
   return handleResponse(res);
 }
 
+export interface ActionExecutionResponse {
+  action_id: string;
+  action_type: string;
+  dry_run?: boolean;
+  simulated?: boolean;
+  validation_passed?: boolean;
+  authoritative_risk?: string;
+  requires_human_approval?: boolean;
+  final_status: string;
+  error?: string;
+  execution?: {
+    success: boolean;
+    returncode: number | null;
+    stdout: string;
+    stderr: string;
+    command_used: string[];
+    elapsed_seconds: number;
+    error_message?: string | null;
+  };
+  verification?: {
+    verified: boolean;
+    check_output: string;
+    details: string;
+  } | null;
+  rollback?: {
+    rollback_triggered: boolean;
+    success: boolean;
+    stdout: string;
+    error_message?: string | null;
+  } | null;
+}
+
 export async function executeIncidentAction(
   actionId: string,
-  approved: boolean = true
-): Promise<IncidentAction> {
+  approved: boolean = true,
+  options?: { dryRun?: boolean; reason?: string }
+): Promise<ActionExecutionResponse> {
   const endpoint = approved ? 'approve' : 'reject';
+  const payload = approved
+    ? { approved_by: 'dashboard_operator', dry_run: Boolean(options?.dryRun) }
+    : { rejected_by: 'dashboard_operator', reason: options?.reason || undefined };
   const res = await fetch(`${API_BASE}/actions/${actionId}/${endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ approved_by: 'dashboard_operator' }),
+    body: JSON.stringify(payload),
   });
   return handleResponse(res);
 }
@@ -187,5 +226,52 @@ export async function reindexRAG(): Promise<{
   const res = await fetch(`${API_BASE}/rag/reindex?force=true`, {
     method: 'POST',
   });
+  return handleResponse(res);
+}
+
+// ── Remediation Verification ────────────────────────────────────────────────
+
+export async function getIncidentVerifications(
+  incidentId: string
+): Promise<RemediationVerification[]> {
+  const res = await fetch(`${API_BASE}/incidents/${incidentId}/verifications`);
+  return handleResponse(res);
+}
+
+export async function verifyIncidentRemediation(
+  incidentId: string,
+  actionId?: string,
+  stabilizationSeconds: number = 3.0
+): Promise<RemediationVerification> {
+  const searchParams = new URLSearchParams();
+  if (actionId) searchParams.set('action_id', actionId);
+  searchParams.set('stabilization_seconds', String(stabilizationSeconds));
+
+  const url = `${API_BASE}/incidents/${incidentId}/verify?${searchParams.toString()}`;
+  const res = await fetch(url, { method: 'POST' });
+  return handleResponse(res);
+}
+
+// ── Model Benchmarking ──────────────────────────────────────────────────────
+
+export async function getBenchmarkResults(
+  dataset: string = 'windows10'
+): Promise<BenchmarkReport> {
+  const res = await fetch(`${API_BASE}/benchmark/results?dataset=${dataset}`);
+  return handleResponse(res);
+}
+
+export async function runBenchmarkSuite(
+  dataset: string = 'windows10',
+  seed: number = 42
+): Promise<{ status: string; dataset: string; message: string }> {
+  const res = await fetch(`${API_BASE}/benchmark/run?dataset=${dataset}&seed=${seed}`, {
+    method: 'POST',
+  });
+  return handleResponse(res);
+}
+
+export async function getBenchmarkStatus(): Promise<BenchmarkStatus> {
+  const res = await fetch(`${API_BASE}/benchmark/status`);
   return handleResponse(res);
 }

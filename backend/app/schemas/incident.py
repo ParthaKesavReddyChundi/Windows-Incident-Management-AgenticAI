@@ -5,11 +5,27 @@ Pydantic schemas for incidents, investigations, actions, audit logs, and statist
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+
+
+def _serialize_utc_dt(dt: datetime) -> str:
+    """Serialize any datetime (even naive SQLite datetimes) as explicit ISO 8601 UTC with Z."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+UTCDateTime = Annotated[datetime, PlainSerializer(_serialize_utc_dt, return_type=str)]
 
 
 class Severity(str, Enum):
@@ -51,7 +67,7 @@ class EvidenceItem(BaseModel):
     source: str = Field(..., description="Evidence source (e.g. 'cpu_collector', 'event_log')")
     content: str = Field(..., description="Human-readable description of the evidence")
     raw: Optional[Dict[str, Any]] = Field(None, description="Raw data object")
-    timestamp: Optional[datetime] = None
+    timestamp: Optional[UTCDateTime] = None
 
 
 class DiagnosisResult(BaseModel):
@@ -59,7 +75,7 @@ class DiagnosisResult(BaseModel):
     supporting_evidence: List[EvidenceItem] = Field(default_factory=list)
     confidence: float = Field(..., ge=0.0, le=1.0, description="0–1 confidence score")
     uncertainty_notes: Optional[str] = None
-    investigated_at: datetime = Field(default_factory=datetime.utcnow)
+    investigated_at: UTCDateTime = Field(default_factory=_utc_now)
 
 
 class SecurityAssessment(BaseModel):
@@ -68,7 +84,7 @@ class SecurityAssessment(BaseModel):
     indicators: List[str] = Field(default_factory=list)
     is_confirmed_threat: bool = False
     notes: str = ""
-    assessed_at: datetime = Field(default_factory=datetime.utcnow)
+    assessed_at: UTCDateTime = Field(default_factory=_utc_now)
 
 
 # ── Anomaly Record Schemas ───────────────────────────────────────────────────
@@ -78,7 +94,7 @@ class AnomalyRecordResponse(BaseModel):
 
     id: str
     incident_id: Optional[str] = None
-    timestamp: datetime
+    timestamp: UTCDateTime
     score: float
     threshold: float
     severity: str
@@ -112,8 +128,8 @@ class RemediationActionResponse(BaseModel):
     proposed_by: str
     approved_by: Optional[str] = None
     execution_result: Optional[Dict[str, Any]] = None
-    created_at: datetime
-    executed_at: Optional[datetime] = None
+    created_at: UTCDateTime
+    executed_at: Optional[UTCDateTime] = None
 
 
 # ── Audit Log Schemas ────────────────────────────────────────────────────────
@@ -123,10 +139,30 @@ class AuditLogResponse(BaseModel):
 
     id: str
     incident_id: Optional[str] = None
-    timestamp: datetime
+    timestamp: UTCDateTime
     actor: str
     action: str
     details: Optional[Dict[str, Any]] = None
+
+
+# ── Remediation Verification Schemas ──────────────────────────────────────────
+
+class RemediationVerificationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    incident_id: str
+    action_id: Optional[str] = None
+    verified_at: UTCDateTime
+    status: str
+    incident_type: str
+    stabilization_seconds: float
+    pre_telemetry: Dict[str, Any]
+    post_telemetry: Dict[str, Any]
+    metric_comparisons: List[Dict[str, Any]]
+    explanation: str
+    side_effects: Optional[List[Dict[str, Any]]] = None
+    execution_duration_seconds: float = 0.0
 
 
 # ── Incident CRUD Schemas ────────────────────────────────────────────────────
@@ -164,9 +200,9 @@ class IncidentResponse(BaseModel):
     diagnosis: Optional[Dict[str, Any]] = None
     security_assessment: Optional[Dict[str, Any]] = None
 
-    detected_at: datetime
-    updated_at: datetime
-    resolved_at: Optional[datetime] = None
+    detected_at: UTCDateTime
+    updated_at: UTCDateTime
+    resolved_at: Optional[UTCDateTime] = None
 
 
 class IncidentDetailResponse(IncidentResponse):
@@ -174,6 +210,7 @@ class IncidentDetailResponse(IncidentResponse):
     anomalies: List[AnomalyRecordResponse] = Field(default_factory=list)
     actions: List[RemediationActionResponse] = Field(default_factory=list)
     audit_logs: List[AuditLogResponse] = Field(default_factory=list)
+    verifications: List[RemediationVerificationResponse] = Field(default_factory=list)
 
 
 class IncidentListResponse(BaseModel):

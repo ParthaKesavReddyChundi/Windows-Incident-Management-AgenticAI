@@ -211,6 +211,117 @@ export interface Incident {
   resolved_at?: string;
   actions?: IncidentAction[];
   audit_logs?: AuditLogItem[];
+  verifications?: RemediationVerification[];
+}
+
+export type VerificationStatus =
+  | 'verified_successful'
+  | 'partially_successful'
+  | 'unsuccessful'
+  | 'inconclusive'
+  | 'potential_side_effects';
+
+export interface MetricComparison {
+  metric: string;
+  before: number;
+  after: number;
+  delta: number;
+  percent_change: number | null;  // null = N/A (e.g. zero baseline or categorical metric)
+  unit: string;
+  status: 'improved' | 'deteriorated' | 'unchanged' | 'inconclusive';
+  lower_is_better: boolean;
+}
+
+export interface SideEffectItem {
+  feature: string;
+  observation: string;
+  severity: string;
+}
+
+export interface RemediationVerification {
+  id: string;
+  incident_id: string;
+  action_id?: string | null;
+  verified_at: string;
+  status: VerificationStatus;
+  incident_type: string;
+  stabilization_seconds: number;
+  pre_telemetry: Record<string, any>;
+  post_telemetry: Record<string, any>;
+  metric_comparisons: MetricComparison[];
+  explanation: string;
+  side_effects?: SideEffectItem[] | null;
+  execution_duration_seconds: number;
+}
+
+export interface AttackBreakdownItem {
+  attack_type: string;
+  total_samples: number;
+  true_attacks: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+}
+
+export interface ModelBenchmarkResult {
+  model_name: string;
+  category: 'machine_learning' | 'deep_learning';
+  description?: string;
+  threshold: number;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+  roc_auc: number;
+  pr_auc: number;
+  false_positive_rate: number;
+  training_time_seconds: number;
+  inference_latency_ms_per_1000: number;
+  model_size_kb: number;
+  memory_mb: number;
+  confusion_matrix: {
+    tn: number;
+    fp: number;
+    fn: number;
+    tp: number;
+  };
+  attack_breakdown: AttackBreakdownItem[];
+  total_test_samples: number;
+  true_anomalies: number;
+  predicted_anomalies: number;
+}
+
+export interface BenchmarkReport {
+  dataset_name: string;
+  evaluated_at: string;
+  total_models: number;
+  feature_dim: number;
+  test_samples: number;
+  true_anomalies: number;
+  normal_samples: number;
+  elapsed_seconds: number;
+  models: ModelBenchmarkResult[];
+  insights: {
+    recommendations: {
+      best_overall: { model_name: string; f1_score: number; pr_auc: number; reason: string };
+      best_ml_model: { model_name: string; f1_score: number; reason: string };
+      best_dl_model: { model_name: string; f1_score: number; reason: string };
+      fastest_model: { model_name: string; latency_ms_per_1000: number; reason: string };
+      most_resource_efficient: { model_name: string; model_size_kb: number; memory_mb: number; reason: string };
+      best_production_realtime: { model_name: string; f1_score: number; pr_auc: number; fpr: number; latency_ms: number; reason: string };
+    };
+    scientific_findings: string[];
+    metrics_summary: Record<string, any>;
+  };
+}
+
+export interface BenchmarkStatus {
+  is_running: boolean;
+  current_dataset?: string | null;
+  progress: number;
+  step: string;
+  message: string;
+  started_at?: string | null;
 }
 
 export interface StatsSummary {

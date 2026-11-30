@@ -123,12 +123,12 @@ class SafetyGuard:
                 f"{sorted(ALLOWLISTED_ACTION_TYPES)}"
             )
 
-        # 2. High-risk actions always require human approval
+        # 2. Medium and High-risk actions always require explicit human approval
         authoritative_risk = ACTION_RISK_LEVELS.get(action_type, "high")
-        if authoritative_risk == "high" and not requires_human_approval:
+        if authoritative_risk in ("medium", "high") and not requires_human_approval:
             raise SafetyViolation(
-                f"Action type '{action_type}' is classified as high-risk and "
-                "must always require human approval."
+                f"Action type '{action_type}' is classified as {authoritative_risk}-risk and "
+                "must always require explicit human approval."
             )
 
         # 3. Sanitize target against injection
@@ -211,12 +211,13 @@ class SafetyGuard:
             raise SafetyViolation(
                 f"Invalid IP address '{ip}': must be a valid IPv4 address."
             )
-        # Refuse to block localhost or private management addresses
-        forbidden_prefixes = ("127.", "0.0.0.0", "255.")
-        if any(ip.startswith(p) for p in forbidden_prefixes):
+        # Refuse to block localhost, link-local, broadcast, or multicast addresses
+        forbidden_prefixes = ("127.", "0.0.0.0", "255.", "169.254.")
+        first_octet = int(ip.split(".")[0])
+        if any(ip.startswith(p) for p in forbidden_prefixes) or (224 <= first_octet <= 239):
             raise SafetyViolation(
-                f"Blocking IP '{ip}' is forbidden: cannot block loopback or "
-                "broadcast addresses."
+                f"Blocking IP '{ip}' is forbidden: cannot block loopback, link-local, "
+                "multicast, or broadcast addresses."
             )
 
     @staticmethod
@@ -226,5 +227,5 @@ class SafetyGuard:
 
     @staticmethod
     def requires_human_approval(action_type: str) -> bool:
-        """Returns True if the action type always requires human approval."""
-        return ACTION_RISK_LEVELS.get(action_type, "high") in ("high",)
+        """Returns True if the action type always requires explicit human approval."""
+        return ACTION_RISK_LEVELS.get(action_type, "high") in ("medium", "high")

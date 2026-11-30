@@ -8,6 +8,7 @@ import {
   Clock,
 } from 'lucide-react';
 import type { StatsSummary, TelemetrySnapshot } from '../types';
+import { formatISTTime } from '../utils/timezone';
 
 interface StatsCardsProps {
   telemetry: TelemetrySnapshot | null;
@@ -142,7 +143,7 @@ export const StatsCards: React.FC<StatsCardsProps> = ({ telemetry, stats }) => {
           </span>
           <span className="flex items-center gap-1">
             <Clock size={12} />
-            {telemetry?.timestamp ? new Date(telemetry.timestamp).toLocaleTimeString() : 'N/A'}
+            {telemetry?.timestamp ? formatISTTime(telemetry.timestamp) : 'N/A'}
           </span>
         </div>
       </div>

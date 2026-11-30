@@ -25,7 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.logging_config import setup_logging
 from config.settings import settings
-from backend.app.api import actions, incidents, rag, telemetry, ws
+from backend.app.api import actions, benchmark, incidents, rag, telemetry, ws
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +110,7 @@ app.add_middleware(
 app.include_router(telemetry.router, prefix="/api/telemetry", tags=["Telemetry"])
 app.include_router(incidents.router, prefix="/api/incidents", tags=["Incidents"])
 app.include_router(actions.router,   prefix="/api/actions",   tags=["Actions"])
+app.include_router(benchmark.router, prefix="/api/benchmark", tags=["Model Benchmarking"])
 app.include_router(rag.router)
 app.include_router(ws.router,        prefix="/ws",            tags=["WebSocket"])
 

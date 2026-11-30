@@ -1,0 +1,1256 @@
+{
+  "windows10": {
+    "dataset_name": "windows10",
+    "evaluated_at": "2026-11-29T10:20:31Z",
+    "total_models": 6,
+    "feature_dim": 44,
+    "test_samples": 4221,
+    "true_anomalies": 2221,
+    "normal_samples": 2000,
+    "elapsed_seconds": 57.61,
+    "models": [
+      {
+        "model_name": "Isolation Forest",
+        "category": "machine_learning",
+        "threshold": 0.548436,
+        "accuracy": 0.9277,
+        "precision": 0.9359,
+        "recall": 0.9262,
+        "f1_score": 0.931,
+        "roc_auc": 0.9812,
+        "pr_auc": 0.9781,
+        "false_positive_rate": 0.0705,
+        "confusion_matrix": {
+          "tn": 1859,
+          "fp": 141,
+          "fn": 164,
+          "tp": 2057
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2198,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 0.854,
+            "f1_score": 0.9213
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 0.9583,
+            "f1_score": 0.9787
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Isolation Forest",
+        "training_time_seconds": 0.436,
+        "inference_latency_ms_per_1000": 23.625,
+        "model_size_kb": 1159.26,
+        "memory_mb": 12.5,
+        "description": "Ensemble tree-based anomaly detection via recursive random space partitioning."
+      },
+      {
+        "model_name": "Local Outlier Factor",
+        "category": "machine_learning",
+        "threshold": 1.957151,
+        "accuracy": 0.981,
+        "precision": 0.9652,
+        "recall": 1.0,
+        "f1_score": 0.9823,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9999,
+        "false_positive_rate": 0.04,
+        "confusion_matrix": {
+          "tn": 1920,
+          "fp": 80,
+          "fn": 0,
+          "tp": 2221
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2301,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Local Outlier Factor",
+        "training_time_seconds": 2.375,
+        "inference_latency_ms_per_1000": 14.31,
+        "model_size_kb": 1032.03,
+        "memory_mb": 18.0,
+        "description": "Density-based novelty detector comparing local neighborhood density to k-nearest neighbors."
+      },
+      {
+        "model_name": "One-Class SVM",
+        "category": "machine_learning",
+        "threshold": -0.084229,
+        "accuracy": 0.9701,
+        "precision": 0.9463,
+        "recall": 1.0,
+        "f1_score": 0.9724,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9999,
+        "false_positive_rate": 0.063,
+        "confusion_matrix": {
+          "tn": 1874,
+          "fp": 126,
+          "fn": 0,
+          "tp": 2221
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2347,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "One-Class SVM",
+        "training_time_seconds": 0.048,
+        "inference_latency_ms_per_1000": 18.113,
+        "model_size_kb": 56.87,
+        "memory_mb": 15.0,
+        "description": "Max-margin support vector boundary enclosing normal instances in RKHS via RBF kernel."
+      },
+      {
+        "model_name": "Deep Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.003125,
+        "accuracy": 0.978,
+        "precision": 0.9598,
+        "recall": 1.0,
+        "f1_score": 0.9795,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9999,
+        "false_positive_rate": 0.0465,
+        "confusion_matrix": {
+          "tn": 1907,
+          "fp": 93,
+          "fn": 0,
+          "tp": 2221
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2314,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Deep Autoencoder",
+        "training_time_seconds": 14.457,
+        "inference_latency_ms_per_1000": 10.39,
+        "model_size_kb": 44.48,
+        "memory_mb": 45.0,
+        "description": "Multi-layer bottleneck reconstruction network optimized via MSE loss on normal telemetry."
+      },
+      {
+        "model_name": "Variational Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.004341,
+        "accuracy": 0.9737,
+        "precision": 0.9524,
+        "recall": 1.0,
+        "f1_score": 0.9756,
+        "roc_auc": 0.9999,
+        "pr_auc": 0.9999,
+        "false_positive_rate": 0.0555,
+        "confusion_matrix": {
+          "tn": 1889,
+          "fp": 111,
+          "fn": 0,
+          "tp": 2221
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2332,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Variational Autoencoder",
+        "training_time_seconds": 16.328,
+        "inference_latency_ms_per_1000": 10.704,
+        "model_size_kb": 46.55,
+        "memory_mb": 48.0,
+        "description": "Probabilistic latent variable model regularized via KL-divergence to learn continuous healthy manifold."
+      },
+      {
+        "model_name": "Denoising Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.003144,
+        "accuracy": 0.9763,
+        "precision": 0.9569,
+        "recall": 1.0,
+        "f1_score": 0.978,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "false_positive_rate": 0.05,
+        "confusion_matrix": {
+          "tn": 1900,
+          "fp": 100,
+          "fn": 0,
+          "tp": 2221
+        },
+        "total_test_samples": 4221,
+        "true_anomalies": 2221,
+        "predicted_anomalies": 2321,
+        "attack_breakdown": [
+          {
+            "attack_type": "ddos",
+            "total_samples": 918,
+            "true_attacks": 918,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "dos",
+            "total_samples": 105,
+            "true_attacks": 105,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 120,
+            "true_attacks": 120,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "mitm",
+            "total_samples": 4,
+            "true_attacks": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 719,
+            "true_attacks": 719,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 99,
+            "true_attacks": 99,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 256,
+            "true_attacks": 256,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Denoising Autoencoder",
+        "training_time_seconds": 12.991,
+        "inference_latency_ms_per_1000": 14.457,
+        "model_size_kb": 44.48,
+        "memory_mb": 46.0,
+        "description": "Noise-corrupted manifold autoencoder designed to eliminate identity trivialization on tabular telemetry."
+      }
+    ],
+    "insights": {
+      "dataset_name": "windows10",
+      "recommendations": {
+        "best_overall": {
+          "model_name": "Local Outlier Factor",
+          "f1_score": 0.9823,
+          "pr_auc": 0.9999,
+          "reason": "Top combined F1-score (0.9823) and PR-AUC (0.9999) across all tested vectors."
+        },
+        "best_ml_model": {
+          "model_name": "Local Outlier Factor",
+          "f1_score": 0.9823,
+          "reason": "Highest detection quality among classical ML algorithms without neural network overhead."
+        },
+        "best_dl_model": {
+          "model_name": "Deep Autoencoder",
+          "f1_score": 0.9795,
+          "reason": "Superior latent feature representation and high sensitivity on multi-vector attacks."
+        },
+        "fastest_model": {
+          "model_name": "Deep Autoencoder",
+          "latency_ms_per_1000": 10.39,
+          "reason": "Minimum inference time (10.39 ms per 1,000 snapshots)."
+        },
+        "most_resource_efficient": {
+          "model_name": "Deep Autoencoder",
+          "model_size_kb": 44.48,
+          "memory_mb": 12.5,
+          "reason": "Compact memory footprint (44.48 KB serialized, 12.5 MB RAM)."
+        },
+        "best_production_realtime": {
+          "model_name": "Deep Autoencoder",
+          "f1_score": 0.9795,
+          "pr_auc": 0.9999,
+          "fpr": 0.0465,
+          "latency_ms": 10.39,
+          "reason": "Optimal balance of high detection precision, low false positive rate, and sub-millisecond inference for live Windows endpoint monitoring."
+        }
+      },
+      "scientific_findings": [
+        "Deep Learning models achieved an average F1-score of 0.978, outperforming classical Machine Learning models (0.962) by +1.6%. Non-linear latent projections better capture correlated Windows Performance Monitor counters.",
+        "False Positive Control: 'Local Outlier Factor' achieved the lowest False Positive Rate (4.0%), critical for preventing alert fatigue in live SOC operations.",
+        "Imbalanced Anomaly Sensitivity: 'Denoising Autoencoder' achieved top Precision-Recall AUC (1.0000), demonstrating superior ability to isolate sparse cyber threats among high-volume benign background telemetry."
+      ],
+      "metrics_summary": {
+        "best_f1_model": "Local Outlier Factor",
+        "best_prauc_model": "Denoising Autoencoder",
+        "lowest_fpr_model": "Local Outlier Factor",
+        "fastest_model": "Deep Autoencoder",
+        "avg_ml_f1": 0.9619,
+        "avg_dl_f1": 0.9777,
+        "avg_ml_train_sec": 0.95,
+        "avg_dl_train_sec": 14.59,
+        "avg_ml_latency_ms": 18.68,
+        "avg_dl_latency_ms": 11.85
+      }
+    }
+  },
+  "windows7": {
+    "dataset_name": "windows7",
+    "evaluated_at": "2026-11-29T10:21:12Z",
+    "total_models": 6,
+    "feature_dim": 37,
+    "test_samples": 3196,
+    "true_anomalies": 1196,
+    "normal_samples": 2000,
+    "elapsed_seconds": 40.58,
+    "models": [
+      {
+        "model_name": "Isolation Forest",
+        "category": "machine_learning",
+        "threshold": 0.596561,
+        "accuracy": 0.812,
+        "precision": 0.8859,
+        "recall": 0.5711,
+        "f1_score": 0.6945,
+        "roc_auc": 0.9548,
+        "pr_auc": 0.9179,
+        "false_positive_rate": 0.044,
+        "confusion_matrix": {
+          "tn": 1912,
+          "fp": 88,
+          "fn": 513,
+          "tp": 683
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 771,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 0.9973,
+            "f1_score": 0.9986
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 0.2762,
+            "f1_score": 0.4329
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 0.5556,
+            "f1_score": 0.7143
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 0.3974,
+            "f1_score": 0.5688
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.1053,
+            "f1_score": 0.1905
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          }
+        ],
+        "name": "Isolation Forest",
+        "training_time_seconds": 0.807,
+        "inference_latency_ms_per_1000": 44.101,
+        "model_size_kb": 1129.36,
+        "memory_mb": 12.5,
+        "description": "Ensemble tree-based anomaly detection via recursive random space partitioning."
+      },
+      {
+        "model_name": "Local Outlier Factor",
+        "category": "machine_learning",
+        "threshold": 1.500083,
+        "accuracy": 0.9596,
+        "precision": 0.9231,
+        "recall": 0.9732,
+        "f1_score": 0.9475,
+        "roc_auc": 0.9951,
+        "pr_auc": 0.9935,
+        "false_positive_rate": 0.0485,
+        "confusion_matrix": {
+          "tn": 1903,
+          "fp": 97,
+          "fn": 32,
+          "tp": 1164
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 1261,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 0.9936,
+            "f1_score": 0.9968
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.1842,
+            "f1_score": 0.3111
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Local Outlier Factor",
+        "training_time_seconds": 0.048,
+        "inference_latency_ms_per_1000": 11.749,
+        "model_size_kb": 922.65,
+        "memory_mb": 18.0,
+        "description": "Density-based novelty detector comparing local neighborhood density to k-nearest neighbors."
+      },
+      {
+        "model_name": "One-Class SVM",
+        "category": "machine_learning",
+        "threshold": -0.025482,
+        "accuracy": 0.9462,
+        "precision": 0.9136,
+        "recall": 0.9457,
+        "f1_score": 0.9293,
+        "roc_auc": 0.9785,
+        "pr_auc": 0.9782,
+        "false_positive_rate": 0.0535,
+        "confusion_matrix": {
+          "tn": 1893,
+          "fp": 107,
+          "fn": 65,
+          "tp": 1131
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 1238,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 0.8622,
+            "f1_score": 0.926
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.1053,
+            "f1_score": 0.1905
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "One-Class SVM",
+        "training_time_seconds": 0.038,
+        "inference_latency_ms_per_1000": 13.989,
+        "model_size_kb": 48.28,
+        "memory_mb": 15.0,
+        "description": "Max-margin support vector boundary enclosing normal instances in RKHS via RBF kernel."
+      },
+      {
+        "model_name": "Deep Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.002371,
+        "accuracy": 0.9631,
+        "precision": 0.9271,
+        "recall": 0.9783,
+        "f1_score": 0.952,
+        "roc_auc": 0.9978,
+        "pr_auc": 0.9965,
+        "false_positive_rate": 0.046,
+        "confusion_matrix": {
+          "tn": 1908,
+          "fp": 92,
+          "fn": 26,
+          "tp": 1170
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 1262,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.3158,
+            "f1_score": 0.48
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Deep Autoencoder",
+        "training_time_seconds": 11.478,
+        "inference_latency_ms_per_1000": 7.928,
+        "model_size_kb": 40.96,
+        "memory_mb": 45.0,
+        "description": "Multi-layer bottleneck reconstruction network optimized via MSE loss on normal telemetry."
+      },
+      {
+        "model_name": "Variational Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.005083,
+        "accuracy": 0.9596,
+        "precision": 0.9217,
+        "recall": 0.9749,
+        "f1_score": 0.9476,
+        "roc_auc": 0.9957,
+        "pr_auc": 0.9938,
+        "false_positive_rate": 0.0495,
+        "confusion_matrix": {
+          "tn": 1901,
+          "fp": 99,
+          "fn": 30,
+          "tp": 1166
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 1265,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.2105,
+            "f1_score": 0.3478
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Variational Autoencoder",
+        "training_time_seconds": 13.804,
+        "inference_latency_ms_per_1000": 10.245,
+        "model_size_kb": 43.02,
+        "memory_mb": 48.0,
+        "description": "Probabilistic latent variable model regularized via KL-divergence to learn continuous healthy manifold."
+      },
+      {
+        "model_name": "Denoising Autoencoder",
+        "category": "deep_learning",
+        "threshold": 0.002783,
+        "accuracy": 0.9631,
+        "precision": 0.9298,
+        "recall": 0.9749,
+        "f1_score": 0.9518,
+        "roc_auc": 0.9974,
+        "pr_auc": 0.996,
+        "false_positive_rate": 0.044,
+        "confusion_matrix": {
+          "tn": 1912,
+          "fp": 88,
+          "fn": 30,
+          "tp": 1166
+        },
+        "total_test_samples": 3196,
+        "true_anomalies": 1196,
+        "predicted_anomalies": 1254,
+        "attack_breakdown": [
+          {
+            "attack_type": "backdoor",
+            "total_samples": 365,
+            "true_attacks": 365,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ddos",
+            "total_samples": 391,
+            "true_attacks": 391,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "injection",
+            "total_samples": 225,
+            "true_attacks": 225,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "normal",
+            "total_samples": 2000,
+            "true_attacks": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0
+          },
+          {
+            "attack_type": "password",
+            "total_samples": 156,
+            "true_attacks": 156,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "ransomware",
+            "total_samples": 20,
+            "true_attacks": 20,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          },
+          {
+            "attack_type": "scanning",
+            "total_samples": 38,
+            "true_attacks": 38,
+            "precision": 1.0,
+            "recall": 0.2105,
+            "f1_score": 0.3478
+          },
+          {
+            "attack_type": "xss",
+            "total_samples": 1,
+            "true_attacks": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+          }
+        ],
+        "name": "Denoising Autoencoder",
+        "training_time_seconds": 11.765,
+        "inference_latency_ms_per_1000": 5.787,
+        "model_size_kb": 40.96,
+        "memory_mb": 46.0,
+        "description": "Noise-corrupted manifold autoencoder designed to eliminate identity trivialization on tabular telemetry."
+      }
+    ],
+    "insights": {
+      "dataset_name": "windows7",
+      "recommendations": {
+        "best_overall": {
+          "model_name": "Deep Autoencoder",
+          "f1_score": 0.952,
+          "pr_auc": 0.9965,
+          "reason": "Top combined F1-score (0.9520) and PR-AUC (0.9965) across all tested vectors."
+        },
+        "best_ml_model": {
+          "model_name": "Local Outlier Factor",
+          "f1_score": 0.9475,
+          "reason": "Highest detection quality among classical ML algorithms without neural network overhead."
+        },
+        "best_dl_model": {
+          "model_name": "Deep Autoencoder",
+          "f1_score": 0.952,
+          "reason": "Superior latent feature representation and high sensitivity on multi-vector attacks."
+        },
+        "fastest_model": {
+          "model_name": "Denoising Autoencoder",
+          "latency_ms_per_1000": 5.787,
+          "reason": "Minimum inference time (5.787 ms per 1,000 snapshots)."
+        },
+        "most_resource_efficient": {
+          "model_name": "Deep Autoencoder",
+          "model_size_kb": 40.96,
+          "memory_mb": 12.5,
+          "reason": "Compact memory footprint (40.96 KB serialized, 12.5 MB RAM)."
+        },
+        "best_production_realtime": {
+          "model_name": "Denoising Autoencoder",
+          "f1_score": 0.9518,
+          "pr_auc": 0.996,
+          "fpr": 0.044,
+          "latency_ms": 5.787,
+          "reason": "Optimal balance of high detection precision, low false positive rate, and sub-millisecond inference for live Windows endpoint monitoring."
+        }
+      },
+      "scientific_findings": [
+        "Deep Learning models achieved an average F1-score of 0.950, outperforming classical Machine Learning models (0.857) by +9.3%. Non-linear latent projections better capture correlated Windows Performance Monitor counters.",
+        "False Positive Control: 'Isolation Forest' achieved the lowest False Positive Rate (4.4%), critical for preventing alert fatigue in live SOC operations.",
+        "Imbalanced Anomaly Sensitivity: 'Deep Autoencoder' achieved top Precision-Recall AUC (0.9965), demonstrating superior ability to isolate sparse cyber threats among high-volume benign background telemetry."
+      ],
+      "metrics_summary": {
+        "best_f1_model": "Deep Autoencoder",
+        "best_prauc_model": "Deep Autoencoder",
+        "lowest_fpr_model": "Isolation Forest",
+        "fastest_model": "Denoising Autoencoder",
+        "avg_ml_f1": 0.8571,
+        "avg_dl_f1": 0.9505,
+        "avg_ml_train_sec": 0.3,
+        "avg_dl_train_sec": 12.35,
+        "avg_ml_latency_ms": 23.28,
+        "avg_dl_latency_ms": 7.99
+      }
+    }
+  }
+}
