@@ -46,9 +46,9 @@ This project implements an **enterprise-grade, closed-loop Cyber-SRE platform** 
    - **Remediation Agent:** Synthesizes runbooks into deterministic, allowlisted actions with explicit rollback plans.
 6. **Provably Safe Remediation Engine:** Enforces an immutable 6-action allowlist, protects Windows kernel processes (`lsass`, `csrss`, `wininit`, `services`), sanitizes shell metacharacters, and executes commands strictly via argument-vector subprocesses (`shell=False`).
 7. **Human-in-the-Loop Authorization:** Remediation actions remain quarantined until explicitly approved by an operator in the React dashboard.
-8. **Automated Verification & Rollback:** Post-execution PowerShell probes verify resolution; failure triggers immediate automated rollback.
+8. **Automated Verification & Rollback:** Post-execution PowerShell probes and before/after telemetry verification (`telemetry_verification.py`) confirm resolution; failure triggers immediate automated rollback.
 9. **Tamper-Evident SHA-256 Audit Chain:** Every proposed, approved, executed, and verified action is cryptographically anchored in an append-only hash chain.
-10. **Cyber-SRE Dark-Mode Dashboard:** Built with React 19, TypeScript, and Vite, featuring zero-dependency live SVG sparklines, interactive triage queue, incident forensic drawer, knowledge search, and synthetic incident injection controls.
+10. **Enterprise SOC Dark-Mode Dashboard:** Built with React 19, TypeScript, and Vite using an Inter + JetBrains Mono design system, featuring 5 tabs (`Live Telemetry`, `Incidents Queue`, `RAG Knowledge Base`, `Simulator`, and `Model Benchmarking`), zero-dependency live SVG sparklines, interactive triage queue, forensic modal with remediation review & telemetry verification, and synthetic incident injection controls.
 
 ```mermaid
 flowchart TD
@@ -380,9 +380,10 @@ The dashboard provides a dedicated Cyber-SRE operational console. Below is an ex
 - **Brand Logo & Title:** Displays the system identity with cyber-teal branding.
 - **Navigation Tabs:**
   - `Live Telemetry`: Main dashboard with sparklines, core metrics, and quick queue.
-  - `Incidents Queue`: Full incident triage management console with search and filters.
+  - `Incidents Queue`: Full incident triage management console with status/severity filters.
   - `RAG Knowledge Base`: Semantic search interface across ChromaDB vector store.
-  - `Incident Simulator`: Synthetic scenario execution controls.
+  - `Simulator`: Synthetic scenario execution controls.
+  - `Model Benchmarking`: Six-model anomaly detection comparison study across Windows 10 (44 features) and Windows 7 (37 features) datasets with interactive charts and sortable metrics.
 - **System Health Status Pill:** Dynamic real-time indicator:
   - Green `SYSTEM NORMAL`: System telemetry operating within normal parameters.
   - Glowing Red `ANOMALY FLAGGED`: Active anomaly flagged by the Autoencoder.
@@ -457,6 +458,11 @@ The dashboard provides a dedicated Cyber-SRE operational console. Below is an ex
 - **Vector Store Statistics Banner:** Displays total indexed chunks (36 chunks), embedding model (`all-MiniLM-L6-v2`), and vector dimension (384-d).
 - **One-Click Reindex Button:** Forces ChromaDB to clear and re-parse all markdown source documents in `rag/sources/`.
 
+### 8. Six-Model Benchmarking Dashboard (`ModelBenchmarkingDashboard.tsx`, `BenchmarkCharts.tsx`)
+- **Dataset Switcher:** Toggle between **Windows 10 (44 features)** and **Windows 7 (37 features)** UNSW ToN-IoT benchmark evaluations.
+- **3 ML + 3 DL Comparison:** Evaluates Isolation Forest, Local Outlier Factor, One-Class SVM, Deep Autoencoder, Variational Autoencoder, and Denoising Autoencoder without data leakage.
+- **Interactive Charts & Sortable Table:** Horizontal/grouped comparison charts for F1-score, ROC-AUC, PR-AUC, false positive rate, training time, and inference latency, plus live background benchmark execution via `POST /api/benchmark/run`.
+
 ---
 
 ## REST API & WebSocket Documentation
@@ -486,6 +492,9 @@ The FastAPI backend exposes comprehensive REST endpoints and WebSocket channels:
 | `POST` | `/api/rag/reindex` | Re-indexes all markdown source documents into ChromaDB. |
 | `GET` | `/api/simulator/scenarios` | Lists available synthetic incident scenarios. |
 | `POST` | `/api/simulator/run/{name}` | Injects synthetic incident pattern for closed-loop evaluation. |
+| `GET` | `/api/benchmark/results` | Returns cached or latest six-model benchmark study (`?dataset=windows10\|windows7`). |
+| `POST` | `/api/benchmark/run` | Triggers background six-model benchmark suite execution. |
+| `GET` | `/api/benchmark/status` | Returns live background benchmark execution progress. |
 | `WS` | `/ws/telemetry` | Real-time WebSocket broadcasting telemetry snapshots (5s) and incident events. |
 
 ---
@@ -496,7 +505,7 @@ The FastAPI backend exposes comprehensive REST endpoints and WebSocket channels:
 .
 ├── backend/                  FastAPI REST and WebSocket server
 │   └── app/
-│       ├── api/              Routers: telemetry, detection, incidents, actions, rag, ws
+│       ├── api/              Routers: telemetry, detection, incidents, actions, rag, simulator, benchmark, ws
 │       ├── schemas/          Pydantic schemas for request/response contracts
 │       ├── services/         IncidentService, InvestigationService, RAGService
 │       └── main.py           FastAPI application factory, lifespan hooks, CORS, routers
@@ -521,7 +530,8 @@ The FastAPI backend exposes comprehensive REST endpoints and WebSocket channels:
 │   ├── models.py             SQLAlchemy models: Incident, AnomalyRecord, RemediationAction, AuditLog
 │   ├── session.py            Async SQLAlchemy engine & session maker (aiosqlite)
 │   └── state_machine.py      Formal incident lifecycle transition validator
-├── detection/                PyTorch Deep Autoencoder detection engine
+├── detection/                PyTorch Deep Autoencoder & 6-model benchmark suite
+│   ├── benchmark/            Six-model ML/DL comparison suite (evaluator, insights, models, suite)
 │   ├── autoencoder.py        TelemetryAutoencoder (44 -> 64 -> 32 -> 16 -> 32 -> 64 -> 44)
 │   ├── trainer.py            GPU-accelerated batch training with early stopping
 │   ├── threshold_calibrator.py 95th-percentile anomaly threshold calibrator (τ = 0.002391)
@@ -544,26 +554,31 @@ The FastAPI backend exposes comprehensive REST endpoints and WebSocket channels:
 ├── remediation/              Safe execution engine & guardrails
 │   ├── safety_guard.py       Strict allowlist policy & kernel process protection
 │   ├── action_executor.py    Sandboxed subprocess runner (asyncio without shell=True)
+│   ├── remediation_service.py Remediation orchestration & lifecycle coordination
+│   ├── telemetry_verification.py Before/after telemetry comparison & verification probes
 │   ├── verification_engine.py Automated PowerShell post-remediation verification
 │   ├── rollback_engine.py    Compensating rollback execution on failure
 │   └── audit_logger.py       Tamper-evident SHA-256 cryptographic hash-chained audit log
-├── frontend/                 Cyber-SRE React 19 + TypeScript + Vite dashboard
+├── frontend/                 Enterprise SOC React 19 + TypeScript + Vite dashboard
 │   ├── src/
 │   │   ├── components/       Navbar, StatsCards, TelemetryCharts, IncidentList,
-│   │   │                     IncidentDetailModal, SimulatorPanel, KnowledgeSearch
+│   │   │                     IncidentDetailModal, RemediationReviewPanel,
+│   │   │                     RemediationVerificationSection, SimulatorPanel,
+│   │   │                     KnowledgeSearch, ModelBenchmarkingDashboard, BenchmarkCharts
 │   │   ├── hooks/            useWebSocket auto-reconnecting stream hook
 │   │   ├── services/         api.ts typed REST API client
 │   │   ├── types/            Complete TypeScript domain interfaces
-│   │   ├── App.tsx           Main application component and tab router
-│   │   └── index.css         Cyber-SRE dark theme and design system
-│   ├── package.json          Frontend dependencies (React 19, Lucide, Tailwind)
+│   │   ├── utils/            timezone.ts IST timestamp formatting helpers
+│   │   ├── App.tsx           Main application component and 5-tab router
+│   │   └── index.css         Enterprise SOC dark theme and design tokens
+│   ├── package.json          Frontend dependencies (React 19, Lucide, Vite)
 │   └── vite.config.ts        Vite build configuration with API reverse proxy
-├── models/                   Trained PyTorch weights, scalers, and thresholds
+├── models/                   Trained PyTorch weights, scalers, thresholds, and benchmark JSON
 ├── reporting/                Automated benchmark evaluation script
 ├── reports/                  FINAL_EVALUATION_REPORT.md and JSON benchmark results
-├── scripts/                  CLI training pipeline (train_model.py)
+├── scripts/                  CLI training & benchmark runners (train_model.py, run_benchmarks.py)
 ├── simulator/                Synthetic incident anomaly generator
-└── tests/                    181 automated tests (Unit, Integration, E2E)
+└── tests/                    Automated test suites (Unit, Integration, E2E, Benchmark, Verification)
 ```
 
 ---
