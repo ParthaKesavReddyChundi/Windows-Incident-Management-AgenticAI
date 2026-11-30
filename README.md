@@ -123,24 +123,33 @@ flowchart TD
 
 ## Deep Learning & Benchmark Results
 
-The anomaly detection engine was trained on the **UNSW ToN-IoT Windows 10 dataset** and benchmarked against an **Isolation Forest baseline**.
+The anomaly detection engine is evaluated through a leak-free **Six-Model Anomaly Detection Comparison Study** (`detection/benchmark/`) comparing **3 Machine Learning** models (`Isolation Forest`, `Local Outlier Factor`, `One-Class SVM`) and **3 Deep Learning** models (`Deep Autoencoder`, `Variational Autoencoder`, `Denoising Autoencoder`) on the **UNSW ToN-IoT Windows 10 (44 features)** and **Windows 7 (37 features)** datasets (`models/six_model_benchmark_results.json`).
 
-### Model Performance Metrics
+### Six-Model Benchmark — Windows 10 (44 Features)
 
-| Evaluation Metric | Deep Autoencoder (Ours) | Isolation Forest (Baseline) | Performance Delta |
-| :--- | :---: | :---: | :---: |
-| **Overall Accuracy** | **97.25%** | 76.76% | **+20.49%** |
-| **Precision** | **95.04%** | 69.36% | **+25.68%** |
-| **Recall (Sensitivity)** | **100.00%** | 100.00% | Parity |
-| **F1-Score** | **97.46%** | 81.91% | **+15.54%** |
-| **ROC-AUC** | **0.99997** | 0.98601 | **+0.01396** |
-| **PR-AUC** | **0.99997** | 0.98529 | **+0.01468** |
-| **Inference Latency (p50)** | **4.08 ms** | - | Ultra-fast real-time |
-| **Inference Latency (p99)** | **77.11 ms** | - | Sub-100ms guaranteed |
+| Model | Family | Accuracy | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | FPR | Latency (ms/1000) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Local Outlier Factor** | ML | 98.10% | 96.52% | 100.00% | **98.23%** | 0.9999 | 0.9999 | 4.00% | 14.31 ms |
+| **Deep Autoencoder** | DL | 97.80% | 95.98% | 100.00% | **97.95%** | 0.9999 | 0.9999 | 4.65% | **10.39 ms** |
+| **Denoising Autoencoder** | DL | 97.63% | 95.69% | 100.00% | **97.80%** | 1.0000 | 1.0000 | 5.00% | 14.46 ms |
+| **Variational Autoencoder** | DL | 97.37% | 95.24% | 100.00% | **97.56%** | 0.9999 | 0.9999 | 5.55% | 10.70 ms |
+| **One-Class SVM** | ML | 97.01% | 94.63% | 100.00% | **97.24%** | 0.9999 | 0.9999 | 6.30% | 18.11 ms |
+| **Isolation Forest** | ML | 92.77% | 93.59% | 92.62% | **93.10%** | 0.9812 | 0.9781 | 7.05% | 23.62 ms |
 
-### Zero False Negatives Across Cyber Attack Classes
+### Six-Model Benchmark — Windows 7 (37 Features)
 
-The Deep Autoencoder achieved **100% detection recall (0 false negatives)** across all attack vectors present in the ground truth test split:
+| Model | Family | Accuracy | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | FPR | Latency (ms/1000) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Deep Autoencoder** | DL | 96.31% | 92.71% | 97.83% | **95.20%** | 0.9978 | 0.9965 | 4.60% | 7.93 ms |
+| **Denoising Autoencoder** | DL | 96.31% | 92.98% | 97.49% | **95.18%** | 0.9974 | 0.9960 | 4.40% | **5.79 ms** |
+| **Variational Autoencoder** | DL | 95.96% | 92.17% | 97.49% | **94.76%** | 0.9957 | 0.9938 | 4.95% | 10.24 ms |
+| **Local Outlier Factor** | ML | 95.96% | 92.31% | 97.32% | **94.75%** | 0.9951 | 0.9935 | 4.85% | 11.75 ms |
+| **One-Class SVM** | ML | 94.62% | 91.36% | 94.57% | **92.93%** | 0.9785 | 0.9782 | 5.35% | 13.99 ms |
+| **Isolation Forest** | ML | 81.20% | 88.59% | 57.11% | **69.45%** | 0.9548 | 0.9179 | 4.40% | 44.10 ms |
+
+### Production Deep Autoencoder — Zero False Negatives Across Attack Classes
+
+The production PyTorch Deep Autoencoder (`models/autoencoder.pt`) achieved **97.46% F1-score** and **100% detection recall (0 false negatives)** across all 7 attack vectors in the Windows 10 ground-truth evaluation (`models/evaluation_report.json`):
 
 ```
 [+] Distributed Denial of Service (DDoS) :  918 /  918 detected  (100.0% Recall, 1.00 F1)
